@@ -110,7 +110,7 @@ for t in TerminalType.allCases {
     let r = TerminalRequest(terminal: t, path: weird)
     check(r.url.flatMap(TerminalRequest.init(url:)) == r, "\(t.rawValue): URL 编解码一致")
 }
-check(TerminalRequest(url: URL(string: "openquickdoc://open-terminal?app=x&path=relative")!) == nil, "拒绝相对路径")
+check(TerminalRequest(url: URL(string: "quickfile://open-terminal?app=x&path=relative")!) == nil, "拒绝相对路径")
 check(TerminalRequest(url: URL(string: "https://open-terminal?path=/a")!) == nil, "拒绝其他 scheme")
 let script = TerminalRequest(terminal: .iterm2, path: weird).appleScript!
 var compileErr: NSDictionary?
@@ -118,22 +118,22 @@ check(NSAppleScript(source: script)!.compileAndReturnError(&compileErr) && compi
 check(script.contains(#"\"Docs\""#), "路径中的引号已转义")
 
 print("⑨ 拒绝无效或有歧义的终端 URL")
-let validURL = "openquickdoc://open-terminal?app=com.apple.Terminal&path=/tmp"
+let validURL = "quickfile://open-terminal?app=com.apple.Terminal&path=/tmp"
 check(TerminalRequest(url: URL(string: validURL)!) != nil, "允许标准终端 URL")
 let invalidURLs = [
-    "openquickdoc://open-terminal?app=unknown&path=/tmp",
+    "quickfile://open-terminal?app=unknown&path=/tmp",
     validURL + "&app=com.googlecode.iterm2",
     validURL + "&path=/other",
     validURL + "&extra=1",
     validURL + "#fragment",
-    "openquickdoc://user@open-terminal?app=com.apple.Terminal&path=/tmp",
-    "openquickdoc://user:password@open-terminal?app=com.apple.Terminal&path=/tmp",
-    "openquickdoc://open-terminal:123?app=com.apple.Terminal&path=/tmp",
-    "openquickdoc://open-terminal/extra?app=com.apple.Terminal&path=/tmp",
-    "openquickdoc://open-terminal?app=com.apple.Terminal&path=",
-    "openquickdoc://open-terminal?app=com.apple.Terminal",
-    "openquickdoc://open-terminal?path=/tmp",
-    "openquickdoc://open-terminal?app=com.apple.Terminal&path=relative",
+    "quickfile://user@open-terminal?app=com.apple.Terminal&path=/tmp",
+    "quickfile://user:password@open-terminal?app=com.apple.Terminal&path=/tmp",
+    "quickfile://open-terminal:123?app=com.apple.Terminal&path=/tmp",
+    "quickfile://open-terminal/extra?app=com.apple.Terminal&path=/tmp",
+    "quickfile://open-terminal?app=com.apple.Terminal&path=",
+    "quickfile://open-terminal?app=com.apple.Terminal",
+    "quickfile://open-terminal?path=/tmp",
+    "quickfile://open-terminal?app=com.apple.Terminal&path=relative",
 ]
 for (i, rawURL) in invalidURLs.enumerated() {
     check(TerminalRequest(url: URL(string: rawURL)!) == nil, "拒绝非法 URL #\(i + 1)")

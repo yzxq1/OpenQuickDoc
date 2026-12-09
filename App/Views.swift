@@ -9,7 +9,7 @@ struct ContentView: View {
     @State private var appRefreshToken = UUID()
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
     }
 
     var body: some View {
@@ -53,7 +53,7 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text("OpenQuickDoc")
+                    Text("QuickFile")
                         .font(.title3.weight(.semibold))
                     Text("v\(appVersion)")
                         .font(.caption2.weight(.medium))

@@ -4,9 +4,9 @@ import Foundation
 ///
 /// 为什么要绕一道：iTerm2 / Terminal 收到文件夹时并不会 cd 过去（实测 iTerm2 只会在主目录开会话），
 /// 必须用 AppleScript 让它执行 `cd`。而 Finder 扩展运行在沙盒里，不能发送 Apple Events，
-/// 所以扩展只负责拼出 `openquickdoc://open-terminal?app=…&path=…`，由不在沙盒里的主程序执行 AppleScript。
+/// 所以扩展只负责拼出 `quickfile://open-terminal?app=…&path=…`，由不在沙盒里的主程序执行 AppleScript。
 public struct TerminalRequest: Equatable {
-    public static let scheme = "openquickdoc"
+    public static let scheme = "quickfile"
     public static let host = "open-terminal"
 
     public let terminal: TerminalType

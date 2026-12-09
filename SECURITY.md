@@ -12,4 +12,4 @@
 
 ## 报告问题
 
-请通过 GitHub Issues 提供复现步骤、macOS 版本、OpenQuickDoc 版本和相关日志片段。提交日志前请移除路径、文件名和其他个人信息。
+请通过 GitHub Issues 提供复现步骤、macOS 版本、QuickFile 版本和相关日志片段。提交日志前请移除路径、文件名和其他个人信息。

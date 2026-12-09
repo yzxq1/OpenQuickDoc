@@ -135,11 +135,22 @@ public enum SharedPaths {
     }
 
     public static var appSupport: URL {
+        realHome.appendingPathComponent("Library/Application Support/QuickFile", isDirectory: true)
+    }
+
+    public static var legacyAppSupport: URL {
         realHome.appendingPathComponent("Library/Application Support/OpenQuickDoc", isDirectory: true)
     }
 
     public static var templates: URL { appSupport.appendingPathComponent("Templates", isDirectory: true) }
     public static var settingsFile: URL { appSupport.appendingPathComponent("settings.json") }
+
+    /// 兼容从旧版 OpenQuickDoc 迁移配置与自定义模板（仅当新目录尚不存在时执行一次）。
+    public static func migrateLegacyIfNeeded(fileManager fm: FileManager = .default) {
+        guard !fm.fileExists(atPath: appSupport.path),
+              fm.fileExists(atPath: legacyAppSupport.path) else { return }
+        try? fm.copyItem(at: legacyAppSupport, to: appSupport)
+    }
 
     public static func ensureDirectories() {
         let fm = FileManager.default
@@ -147,7 +158,7 @@ public enum SharedPaths {
         let readme = templates.appendingPathComponent("README.txt")
         if !fm.fileExists(atPath: readme.path) {
             let note = """
-            【OpenQuickDoc 自定义模板】
+            【QuickFile 自定义模板】
             在此目录放入 template.<扩展名> 文件，右键新建该类型时会复制它：
               template.md / template.py / template.sh / template.docx / template.xlsx ...
               blank  —— 用于「空白文件」

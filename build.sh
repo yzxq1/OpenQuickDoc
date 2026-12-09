@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 构建 OpenQuickDoc（Universal：arm64 + x86_64）
+# 构建 QuickFile（Universal：arm64 + x86_64）
 #   ./build.sh            仅构建到 build/
 #   ./build.sh --install  构建并安装到 /Applications
 #   ./build.sh --dmg      构建并打包 DMG 到 build/
@@ -18,11 +18,11 @@ done
 VERSION=$(plutil -extract CFBundleShortVersionString raw App/Info.plist)
 EXT_ID=$(plutil -extract CFBundleIdentifier raw FinderSync/Info.plist)
 BUILD=build
-APP="$BUILD/OpenQuickDoc.app"
-APPEX="$APP/Contents/PlugIns/OpenQuickDocFinderSync.appex"
+APP="$BUILD/QuickFile.app"
+APPEX="$APP/Contents/PlugIns/QuickFileFinderSync.appex"
 MIN_OS=13.0
 
-echo "===> OpenQuickDoc $VERSION"
+echo "===> QuickFile $VERSION"
 rm -rf "$BUILD"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
 
@@ -40,14 +40,14 @@ compile() { # $1=输出  $2=模块名  其余=swiftc 参数
 }
 
 echo "===> 编译 Finder 扩展"
-compile "$APPEX/Contents/MacOS/OpenQuickDocFinderSync" OpenQuickDocFinderSync \
+compile "$APPEX/Contents/MacOS/QuickFileFinderSync" QuickFileFinderSync \
   -parse-as-library -Xlinker -e -Xlinker _NSExtensionMain \
   Shared/*.swift FinderSync/FinderSync.swift -framework Cocoa -framework FinderSync
 cp FinderSync/Info.plist "$APPEX/Contents/Info.plist"
 cp Resources/blank.docx Resources/blank.xlsx Resources/blank.pptx "$APPEX/Contents/Resources/"
 
 echo "===> 编译主程序"
-compile "$APP/Contents/MacOS/OpenQuickDoc" OpenQuickDoc \
+compile "$APP/Contents/MacOS/QuickFile" QuickFile \
   Shared/*.swift App/Views.swift App/main.swift -framework Cocoa -framework SwiftUI
 cp App/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
@@ -56,16 +56,16 @@ echo "===> 签名（ad-hoc）"
 codesign --force --sign - --entitlements FinderSync/Entitlements.plist --timestamp=none "$APPEX"
 codesign --force --sign - --entitlements App/Entitlements.plist --timestamp=none "$APP"
 codesign --verify --deep --strict "$APP"
-lipo -archs "$APP/Contents/MacOS/OpenQuickDoc"
+lipo -archs "$APP/Contents/MacOS/QuickFile"
 
 if [[ $INSTALL == 1 ]]; then
   echo "===> 安装到 /Applications"
-  killall OpenQuickDoc 2>/dev/null || true
-  pkill -f OpenQuickDocFinderSync 2>/dev/null || true
-  rm -rf /Applications/OpenQuickDoc.app
-  ditto "$APP" /Applications/OpenQuickDoc.app
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/OpenQuickDoc.app
-  pluginkit -a /Applications/OpenQuickDoc.app/Contents/PlugIns/OpenQuickDocFinderSync.appex
+  killall QuickFile 2>/dev/null || true
+  pkill -f QuickFileFinderSync 2>/dev/null || true
+  rm -rf /Applications/QuickFile.app
+  ditto "$APP" /Applications/QuickFile.app
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/QuickFile.app
+  pluginkit -a /Applications/QuickFile.app/Contents/PlugIns/QuickFileFinderSync.appex
   pluginkit -e use -i "$EXT_ID"
   killall Finder 2>/dev/null || true
 fi
@@ -74,11 +74,11 @@ if [[ $DMG == 1 ]]; then
   echo "===> 打包 DMG"
   STAGE="$BUILD/dmg"
   mkdir -p "$STAGE"
-  ditto "$APP" "$STAGE/OpenQuickDoc.app"
+  ditto "$APP" "$STAGE/QuickFile.app"
   ln -s /Applications "$STAGE/Applications"
-  hdiutil create -quiet -volname "OpenQuickDoc $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$BUILD/OpenQuickDoc-$VERSION.dmg"
+  hdiutil create -quiet -volname "QuickFile $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$BUILD/QuickFile-$VERSION.dmg"
   rm -rf "$STAGE"
-  echo "DMG: $BUILD/OpenQuickDoc-$VERSION.dmg"
+  echo "DMG: $BUILD/QuickFile-$VERSION.dmg"
 fi
 
 echo "===> 完成"

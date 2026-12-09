@@ -35,7 +35,7 @@ final class FinderSync: FIFinderSync {
 
     // MARK: - 工具栏
 
-    override var toolbarItemName: String { "OpenQuickDoc" }
+    override var toolbarItemName: String { "QuickFile" }
     override var toolbarItemToolTip: String { "新建文件 / 在编辑器中打开 / 复制路径" }
     override var toolbarItemImage: NSImage { symbol("doc.badge.plus") }
 
@@ -207,7 +207,7 @@ final class FinderSync: FIFinderSync {
         NSWorkspace.shared.open(url, configuration: config) { _, error in
             if let error {
                 DiagnosticLog.write("唤起主程序失败")
-                self.showAlert("唤起 OpenQuickDoc 失败：", detail: error.localizedDescription)
+                self.showAlert("唤起 QuickFile 失败：", detail: error.localizedDescription)
             }
         }
     }
@@ -247,14 +247,14 @@ final class FinderSync: FIFinderSync {
     }
 }
 
-/// 诊断日志默认关闭；调试时显式设置 OPENQUICKDOC_DIAGNOSTICS=1。
+/// 诊断日志默认关闭；调试时显式设置 QUICKFILE_DIAGNOSTICS=1。
 /// 不记录路径/文件名/错误详情，不删除或截断已有日志。
 enum DiagnosticLog {
-    private static let queue = DispatchQueue(label: "oqd.log")
+    private static let queue = DispatchQueue(label: "quickfile.log")
     private static let formatter = ISO8601DateFormatter()
 
     static func write(_ message: String) {
-        guard ProcessInfo.processInfo.environment["OPENQUICKDOC_DIAGNOSTICS"] == "1" else { return }
+        guard ProcessInfo.processInfo.environment["QUICKFILE_DIAGNOSTICS"] == "1" else { return }
         queue.async {
             let url = SharedPaths.appSupport.appendingPathComponent("finder-sync.log")
             try? FileManager.default.createDirectory(at: SharedPaths.appSupport, withIntermediateDirectories: true)

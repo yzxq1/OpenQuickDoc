@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMainMenu()
+        SharedPaths.migrateLegacyIfNeeded()
         SharedPaths.ensureDirectories()
         if !FileManager.default.fileExists(atPath: SharedPaths.settingsFile.path) {
             AppSettings.defaults.save()
@@ -40,11 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 contentRect: NSRect(x: 0, y: 0, width: 760, height: 600),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered, defer: false)
-            w.title = "OpenQuickDoc"
+            w.title = "QuickFile"
             w.minSize = NSSize(width: 700, height: 540)
             w.contentView = NSHostingView(rootView: ContentView())
             w.isReleasedWhenClosed = false
-            w.setFrameAutosaveName("OpenQuickDocSettingsWindow")
+            w.setFrameAutosaveName("QuickFileSettingsWindow")
             w.center()
             window = w
         }
@@ -57,12 +58,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mainMenu = NSMenu()
 
         let appItem = NSMenuItem()
-        let appMenu = NSMenu(title: "OpenQuickDoc")
-        appMenu.addItem(withTitle: "关于 OpenQuickDoc",
+        let appMenu = NSMenu(title: "QuickFile")
+        appMenu.addItem(withTitle: "关于 QuickFile",
                         action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
                         keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "隐藏 OpenQuickDoc",
+        appMenu.addItem(withTitle: "隐藏 QuickFile",
                         action: #selector(NSApplication.hide(_:)),
                         keyEquivalent: "h")
         let hideOthers = appMenu.addItem(withTitle: "隐藏其他",
@@ -73,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         action: #selector(NSApplication.unhideAllApplications(_:)),
                         keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "退出 OpenQuickDoc",
+        appMenu.addItem(withTitle: "退出 QuickFile",
                         action: #selector(NSApplication.terminate(_:)),
                         keyEquivalent: "q")
         appItem.submenu = appMenu
@@ -102,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windowsMenu = windowMenu
     }
 
-    // MARK: - openquickdoc://open-terminal?app=…&path=…
+    // MARK: - quickfile://open-terminal?app=…&path=…
 
     @objc private func handleGetURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         receivedURL = true
@@ -150,7 +151,7 @@ enum TerminalLauncher {
                 let alert = NSAlert()
                 alert.alertStyle = .warning
                 alert.messageText = "未找到 \(request.terminal.rawValue)"
-                alert.informativeText = "\(request.terminal.rawValue) 似乎没有安装，请在 OpenQuickDoc 设置中更换终端。"
+                alert.informativeText = "\(request.terminal.rawValue) 似乎没有安装，请在 QuickFile 设置中更换终端。"
                 NSApp.activate(ignoringOtherApps: true)
                 alert.runModal()
                 return
@@ -177,7 +178,7 @@ enum TerminalLauncher {
         alert.alertStyle = .warning
         if code == -1743 {
             alert.messageText = "没有控制 \(request.terminal.rawValue) 的权限"
-            alert.informativeText = "请在 系统设置 › 隐私与安全性 › 自动化 中，允许 OpenQuickDoc 控制 \(request.terminal.rawValue)。"
+            alert.informativeText = "请在 系统设置 › 隐私与安全性 › 自动化 中，允许 QuickFile 控制 \(request.terminal.rawValue)。"
             alert.addButton(withTitle: "打开系统设置")
             alert.addButton(withTitle: "取消")
             NSApp.activate(ignoringOtherApps: true)
