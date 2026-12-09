@@ -75,8 +75,9 @@ final class FinderSync: FIFinderSync {
 
         // 2. 工具项
         var tools: [NSMenuItem] = []
-        if settings.openInVSCodeEnabled { tools.append(editorItem(.vscode)) }
-        if settings.openInPyCharmEnabled { tools.append(editorItem(.pycharm)) }
+        for editor in EditorTarget.allCases where settings.isEditorEnabled(editor) {
+            tools.append(editorItem(editor))
+        }
         if settings.terminalDirectEnabled {
             let t = settings.selectedTerminal
             let title = t == .terminal ? "在终端中打开" : "在 \(t.rawValue) 中打开"
@@ -109,7 +110,9 @@ final class FinderSync: FIFinderSync {
     // MARK: - 图标
 
     private func symbol(_ name: String) -> NSImage {
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage()
+        let base = NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage()
+        let config = NSImage.SymbolConfiguration(pointSize: 13.5, weight: .medium)
+        let img = base.withSymbolConfiguration(config) ?? base
         img.isTemplate = true
         return img
     }
@@ -188,7 +191,7 @@ final class FinderSync: FIFinderSync {
         guard EditorTarget.allCases.indices.contains(i) else { return }
         let editor = EditorTarget.allCases[i]
         DiagnosticLog.write("请求在编辑器中打开")
-        open(selectedOrCurrent, withAnyOf: editor.bundleIdentifiers, appName: editor.title)
+        open(selectedOrCurrent, withAnyOf: editor.bundleIdentifiers, appName: editor.displayName)
     }
 
     @objc private func openTerminal(_ sender: NSMenuItem) {
@@ -226,7 +229,10 @@ final class FinderSync: FIFinderSync {
             return
         }
         NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if error != nil { DiagnosticLog.write("打开失败") }
+            if let error {
+                DiagnosticLog.write("打开失败")
+                self.showAlert("在 \(appName) 中打开失败：", detail: error.localizedDescription)
+            }
         }
     }
 

@@ -29,6 +29,7 @@ check(s != nil, "旧配置可以解码")
 check(s?.enabledTypes == ["md", "docx"], "保留用户的 enabledTypes")
 check(s?.useSubmenu == true, "保留用户的 useSubmenu")
 check(s?.selectedTerminal == .terminal, "已删除的终端值回落为系统终端")
+check(s?.openInAntigravityEnabled == AppSettings.defaults.openInAntigravityEnabled, "新增 Antigravity IDE 字段取默认值")
 check(s?.openInVSCodeEnabled == AppSettings.defaults.openInVSCodeEnabled, "新增字段取默认值")
 check(s?.menuOrder.count == FileItemDefinition.all.count, "新增的文件类型被补进 menuOrder")
 check(s?.menuOrder.prefix(3) == ["md", "docx", "txt"], "保留用户原有排序")
@@ -89,7 +90,7 @@ let made = try! FileFactory.create(md, in: out, templatesDir: tdir)
 check((try? String(contentsOf: made, encoding: .utf8)) == "MY TEMPLATE", "使用了 template.md")
 
 print("⑥b 自定义后缀")
-let raw = #"{"customExtensions":[".YAML"," toml ","yaml","md","../x",""]}"#
+let raw = #"{"customExtensions":[".YAML"," toml ","yaml","md","../x","a..b",""]}"#
 let cs = AppSettings.decode(Data(raw.utf8))!
 check(cs.customExtensions == ["yaml", "toml"], "规范化/去重/过滤内置与非法: \(cs.customExtensions)")
 let y = try! FileFactory.create(cs.customDefinitions[0], in: tmp, templatesDir: emptyTemplates)
@@ -205,6 +206,15 @@ check(yamlTag != tomlTag, "不同类型的 tag 不同")
 check(registry.tag(for: toml) == tomlTag && registry.tag(for: yaml) == yamlTag, "设置重新排序后 tag 不变")
 check(registry.definition(for: yamlTag) == yaml, "旧菜单仍指向原类型")
 check(registry.definition(for: -1) == nil, "未知 tag 不分派动作")
+
+print("⑫ 编辑器目标包含 Antigravity IDE 且支持开关查询")
+check(EditorTarget.allCases.contains(.antigravity), "EditorTarget 包含 antigravity")
+check(EditorTarget.antigravity.displayName == "Antigravity IDE", "Antigravity IDE 显示名称正确")
+check(EditorTarget.antigravity.bundleIdentifiers.first == "com.google.antigravity-ide", "优先匹配 Antigravity IDE Bundle ID")
+var sEditor = AppSettings.defaults
+check(sEditor.isEditorEnabled(.antigravity) == true, "默认开启 Antigravity IDE 入口")
+sEditor.openInAntigravityEnabled = false
+check(sEditor.isEditorEnabled(.antigravity) == false, "关闭后 isEditorEnabled 返回 false")
 
 print("\n断言：\(assertions - failures)/\(assertions) 通过；失败：\(failures)")
 print(failures == 0 ? "\n🎉 全部通过" : "\n💥 \(failures) 项失败")

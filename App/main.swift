@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 是否由终端 URL 请求唤起；仅这种情况下执行后退出。
     private var launchedForURL = false
     private var receivedURL = false
+    /// 防止连续触发多次终端请求时，前一次的延迟退出误杀当前请求。
+    private var urlRequestGeneration = 0
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSAppleEventManager.shared().setEventHandler(
@@ -14,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupMainMenu()
         SharedPaths.ensureDirectories()
         if !FileManager.default.fileExists(atPath: SharedPaths.settingsFile.path) {
             AppSettings.defaults.save()
@@ -34,12 +37,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchedForURL = false
         if window == nil {
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 700, height: 560),
+                contentRect: NSRect(x: 0, y: 0, width: 760, height: 600),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered, defer: false)
             w.title = "OpenQuickDoc"
+            w.minSize = NSSize(width: 700, height: 540)
             w.contentView = NSHostingView(rootView: ContentView())
             w.isReleasedWhenClosed = false
+            w.setFrameAutosaveName("OpenQuickDocSettingsWindow")
             w.center()
             window = w
         }
@@ -47,16 +52,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// 无 Storyboard 启动时必须手动构建主菜单，否则 ⌘Q / ⌘W / ⌘C / ⌘V / ⌘A 等快捷键无法响应。
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu(title: "OpenQuickDoc")
+        appMenu.addItem(withTitle: "关于 OpenQuickDoc",
+                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                        keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "隐藏 OpenQuickDoc",
+                        action: #selector(NSApplication.hide(_:)),
+                        keyEquivalent: "h")
+        let hideOthers = appMenu.addItem(withTitle: "隐藏其他",
+                                         action: #selector(NSApplication.hideOtherApplications(_:)),
+                                         keyEquivalent: "h")
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
+        appMenu.addItem(withTitle: "全部显示",
+                        action: #selector(NSApplication.unhideAllApplications(_:)),
+                        keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "退出 OpenQuickDoc",
+                        action: #selector(NSApplication.terminate(_:)),
+                        keyEquivalent: "q")
+        appItem.submenu = appMenu
+        mainMenu.addItem(appItem)
+
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "窗口")
+        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = windowMenu
+        mainMenu.addItem(windowItem)
+
+        NSApp.mainMenu = mainMenu
+        NSApp.windowsMenu = windowMenu
+    }
+
     // MARK: - openquickdoc://open-terminal?app=…&path=…
 
     @objc private func handleGetURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         receivedURL = true
+        urlRequestGeneration += 1
+        let generation = urlRequestGeneration
         if window == nil { launchedForURL = true }
         // URL 事件可能先于 didFinishLaunching 到达；延后检查启动状态，
         // 无效请求也必须清理无窗口的临时进程。
         defer {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                if self.launchedForURL { NSApp.terminate(nil) }
+                if self.launchedForURL && self.urlRequestGeneration == generation {
+                    NSApp.terminate(nil)
+                }
             }
         }
         guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
@@ -87,8 +146,25 @@ enum TerminalLauncher {
 
         guard let script = request.appleScript else {
             // Warp / Ghostty：直接把文件夹交给应用
-            if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: request.terminal.bundleIdentifier) {
-                NSWorkspace.shared.open([dir], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: request.terminal.bundleIdentifier) else {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "未找到 \(request.terminal.rawValue)"
+                alert.informativeText = "\(request.terminal.rawValue) 似乎没有安装，请在 OpenQuickDoc 设置中更换终端。"
+                NSApp.activate(ignoringOtherApps: true)
+                alert.runModal()
+                return
+            }
+            NSWorkspace.shared.open([dir], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                guard let error else { return }
+                DispatchQueue.main.async {
+                    let alert = NSAlert()
+                    alert.alertStyle = .warning
+                    alert.messageText = "在 \(request.terminal.rawValue) 中打开失败"
+                    alert.informativeText = error.localizedDescription
+                    NSApp.activate(ignoringOtherApps: true)
+                    alert.runModal()
+                }
             }
             return
         }

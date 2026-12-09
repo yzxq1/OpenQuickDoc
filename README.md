@@ -1,6 +1,6 @@
 # OpenQuickDoc
 
-macOS 访达（Finder）原生右键增强工具：快速新建各种文件、在 VS Code / PyCharm / iTerm2 中打开当前文件夹、复制路径。
+macOS 访达（Finder）原生右键增强工具：快速新建各种文件、在 Antigravity IDE / VS Code / PyCharm / iTerm2 中打开当前文件夹、复制路径。
 
 纯 Swift + SwiftUI + FinderSync 原生实现，无 Electron，无驻留后台守护进程，内存占用极小。
 
@@ -14,6 +14,7 @@ macOS 访达（Finder）原生右键增强工具：快速新建各种文件、�
 - **支持自定义模板**：在 `~/Library/Application Support/OpenQuickDoc/Templates/` 放入 `template.md`、`template.py` 等，新建时自动优先使用
 - **支持自定义扩展名**：设置面板可按需添加 `.yaml`、`.toml` 等任意后缀
 - **类似 Windows 的快捷打开**：
+  - 在 Antigravity IDE 中打开
   - 在 VS Code 中打开
   - 在 PyCharm 中打开
   - 在 iTerm2 / 终端中打开（自动执行 `cd` 切到当前目录）

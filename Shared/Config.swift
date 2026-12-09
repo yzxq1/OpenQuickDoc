@@ -28,29 +28,39 @@ public enum TerminalType: String, Codable, CaseIterable, Identifiable {
 
 // MARK: - 编辑器（文件夹直达）
 
-public enum EditorTarget: String, CaseIterable {
+public enum EditorTarget: String, CaseIterable, Identifiable {
+    case antigravity
     case vscode
     case pycharm
 
-    public var title: String {
+    public var id: String { rawValue }
+
+    public var displayName: String {
         switch self {
-        case .vscode:  return "在 VS Code 中打开"
-        case .pycharm: return "在 PyCharm 中打开"
+        case .antigravity: return "Antigravity IDE"
+        case .vscode:      return "VS Code"
+        case .pycharm:     return "PyCharm"
         }
+    }
+
+    public var title: String {
+        "在 \(displayName) 中打开"
     }
 
     /// 按优先级尝试的 Bundle ID
     public var bundleIdentifiers: [String] {
         switch self {
-        case .vscode:  return ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders"]
-        case .pycharm: return ["com.jetbrains.pycharm", "com.jetbrains.pycharm.ce"]
+        case .antigravity: return ["com.google.antigravity-ide", "com.google.antigravity"]
+        case .vscode:      return ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders"]
+        case .pycharm:     return ["com.jetbrains.pycharm", "com.jetbrains.pycharm.ce"]
         }
     }
 
     public var fallbackSymbol: String {
         switch self {
-        case .vscode:  return "chevron.left.forwardslash.chevron.right"
-        case .pycharm: return "curlybraces.square"
+        case .antigravity: return "sparkles"
+        case .vscode:      return "chevron.left.forwardslash.chevron.right"
+        case .pycharm:     return "curlybraces.square"
         }
     }
 }
@@ -104,7 +114,8 @@ public struct FileItemDefinition: Identifiable, Equatable {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         while s.hasPrefix(".") { s.removeFirst() }
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_."))
-        guard !s.isEmpty, s.count <= 20, s.unicodeScalars.allSatisfy(allowed.contains), !s.hasSuffix(".") else { return nil }
+        guard !s.isEmpty, s.count <= 20, s.unicodeScalars.allSatisfy(allowed.contains),
+              !s.hasSuffix("."), !s.contains("..") else { return nil }
         return s
     }
 }
@@ -153,6 +164,7 @@ public struct AppSettings: Codable, Equatable {
     public var menuOrder: [String]
     public var pathCopyEnabled: Bool
     public var terminalDirectEnabled: Bool
+    public var openInAntigravityEnabled: Bool
     public var openInVSCodeEnabled: Bool
     public var openInPyCharmEnabled: Bool
     public var selectedTerminal: TerminalType
@@ -166,6 +178,7 @@ public struct AppSettings: Codable, Equatable {
         menuOrder: FileItemDefinition.all.map(\.id),
         pathCopyEnabled: true,
         terminalDirectEnabled: true,
+        openInAntigravityEnabled: true,
         openInVSCodeEnabled: true,
         openInPyCharmEnabled: true,
         selectedTerminal: .terminal,
@@ -175,7 +188,8 @@ public struct AppSettings: Codable, Equatable {
     )
 
     public init(enabledTypes: [String], menuOrder: [String], pathCopyEnabled: Bool,
-                terminalDirectEnabled: Bool, openInVSCodeEnabled: Bool, openInPyCharmEnabled: Bool,
+                terminalDirectEnabled: Bool, openInAntigravityEnabled: Bool = true,
+                openInVSCodeEnabled: Bool, openInPyCharmEnabled: Bool,
                 selectedTerminal: TerminalType, useSubmenu: Bool, openFileAfterCreation: Bool,
                 customExtensions: [String]) {
         self.customExtensions = customExtensions
@@ -183,6 +197,7 @@ public struct AppSettings: Codable, Equatable {
         self.menuOrder = menuOrder
         self.pathCopyEnabled = pathCopyEnabled
         self.terminalDirectEnabled = terminalDirectEnabled
+        self.openInAntigravityEnabled = openInAntigravityEnabled
         self.openInVSCodeEnabled = openInVSCodeEnabled
         self.openInPyCharmEnabled = openInPyCharmEnabled
         self.selectedTerminal = selectedTerminal
@@ -195,17 +210,26 @@ public struct AppSettings: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppSettings.defaults
-        enabledTypes          = try c.decodeIfPresent([String].self, forKey: .enabledTypes) ?? d.enabledTypes
-        menuOrder             = try c.decodeIfPresent([String].self, forKey: .menuOrder) ?? d.menuOrder
-        pathCopyEnabled       = try c.decodeIfPresent(Bool.self, forKey: .pathCopyEnabled) ?? d.pathCopyEnabled
-        terminalDirectEnabled = try c.decodeIfPresent(Bool.self, forKey: .terminalDirectEnabled) ?? d.terminalDirectEnabled
-        openInVSCodeEnabled   = try c.decodeIfPresent(Bool.self, forKey: .openInVSCodeEnabled) ?? d.openInVSCodeEnabled
-        openInPyCharmEnabled  = try c.decodeIfPresent(Bool.self, forKey: .openInPyCharmEnabled) ?? d.openInPyCharmEnabled
-        selectedTerminal      = try c.decodeIfPresent(TerminalType.self, forKey: .selectedTerminal) ?? d.selectedTerminal
-        useSubmenu            = try c.decodeIfPresent(Bool.self, forKey: .useSubmenu) ?? d.useSubmenu
-        openFileAfterCreation = try c.decodeIfPresent(Bool.self, forKey: .openFileAfterCreation) ?? d.openFileAfterCreation
-        customExtensions      = try c.decodeIfPresent([String].self, forKey: .customExtensions) ?? d.customExtensions
+        enabledTypes             = try c.decodeIfPresent([String].self, forKey: .enabledTypes) ?? d.enabledTypes
+        menuOrder                = try c.decodeIfPresent([String].self, forKey: .menuOrder) ?? d.menuOrder
+        pathCopyEnabled          = try c.decodeIfPresent(Bool.self, forKey: .pathCopyEnabled) ?? d.pathCopyEnabled
+        terminalDirectEnabled    = try c.decodeIfPresent(Bool.self, forKey: .terminalDirectEnabled) ?? d.terminalDirectEnabled
+        openInAntigravityEnabled = try c.decodeIfPresent(Bool.self, forKey: .openInAntigravityEnabled) ?? d.openInAntigravityEnabled
+        openInVSCodeEnabled      = try c.decodeIfPresent(Bool.self, forKey: .openInVSCodeEnabled) ?? d.openInVSCodeEnabled
+        openInPyCharmEnabled     = try c.decodeIfPresent(Bool.self, forKey: .openInPyCharmEnabled) ?? d.openInPyCharmEnabled
+        selectedTerminal         = try c.decodeIfPresent(TerminalType.self, forKey: .selectedTerminal) ?? d.selectedTerminal
+        useSubmenu               = try c.decodeIfPresent(Bool.self, forKey: .useSubmenu) ?? d.useSubmenu
+        openFileAfterCreation    = try c.decodeIfPresent(Bool.self, forKey: .openFileAfterCreation) ?? d.openFileAfterCreation
+        customExtensions         = try c.decodeIfPresent([String].self, forKey: .customExtensions) ?? d.customExtensions
         normalize()
+    }
+
+    public func isEditorEnabled(_ editor: EditorTarget) -> Bool {
+        switch editor {
+        case .antigravity: return openInAntigravityEnabled
+        case .vscode:      return openInVSCodeEnabled
+        case .pycharm:     return openInPyCharmEnabled
+        }
     }
 
     /// 去掉未知 id，并把新增的类型补到排序末尾
